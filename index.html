@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>💌 Valentine?</title>
+  <style>
+    :root { --bg1:#ffe6ee; --bg2:#fff7fb; --text:#2a2a2a; }
+    * { box-sizing: border-box; }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1));
+      color:var(--text);
+      overflow:hidden;
+    }
+    .card{
+      width:min(560px, 92vw);
+      background: rgba(255,255,255,.75);
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align:center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.12);
+      backdrop-filter: blur(8px);
+      position: relative;
+    }
+    h1{ margin: 6px 0 10px; font-size: clamp(26px, 4vw, 36px); }
+    p{ margin: 0 0 18px; opacity:.85; }
+    .arena{
+      position: relative;
+      height: 220px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.6);
+      border: 1px dashed rgba(255, 105, 180, .35);
+      margin-top: 18px;
+      overflow:hidden;
+    }
+    .btn{
+      border:0;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform .1s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: scale(.98); }
+    #yes{
+      background: linear-gradient(135deg, #ff4d8d, #ff84b3);
+      color:white;
+      box-shadow: 0 10px 20px rgba(255,77,141,.25);
+      position:absolute;
+      left: 50%;
+      top: 55%;
+      transform: translate(-120%, -50%);
+    }
+    #no{
+      background: #fff;
+      color:#ff2f7b;
+      border: 2px solid rgba(255,47,123,.35);
+      position:absolute;
+      left: 50%;
+      top: 55%;
+      transform: translate(20%, -50%);
+    }
+    .result{
+      display:none;
+      margin-top: 14px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .hearts{
+      position:absolute; inset: -40px;
+      pointer-events:none;
+      opacity:.35;
+      background-image:
+        radial-gradient(circle at 20% 30%, rgba(255,0,90,.18) 0 18px, transparent 19px),
+        radial-gradient(circle at 75% 20%, rgba(255,0,90,.16) 0 14px, transparent 15px),
+        radial-gradient(circle at 60% 70%, rgba(255,0,90,.14) 0 22px, transparent 23px),
+        radial-gradient(circle at 30% 80%, rgba(255,0,90,.12) 0 16px, transparent 17px);
+      filter: blur(.2px);
+    }
+    .confetti{
+      position: fixed;
+      inset: 0;
+      pointer-events:none;
+      overflow:hidden;
+      display:none;
+    }
+    .piece{
+      position:absolute;
+      width:10px; height:16px;
+      top:-20px;
+      opacity:.9;
+      transform: rotate(0deg);
+      animation: fall 1.8s linear forwards;
+      border-radius: 2px;
+    }
+    @keyframes fall{
+      to{
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 1;
+      }
+    }
+    footer{ margin-top: 14px; font-size: 12px; opacity:.6; }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="hearts"></div>
+    <h1>Pingu, will you be my Valentine? 💘</h1>
+    <p>Choose wisely 😌</p>
+
+    <div class="arena" id="arena" aria-label="valentine arena">
+      <button class="btn" id="yes">YES</button>
+      <button class="btn" id="no">NO</button>
+    </div>
+
+    <div class="result" id="result"></div>
+    <footer>Made with ❤️</footer>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+  <script>
+    const arena = document.getElementById('arena');
+    const noBtn = document.getElementById('no');
+    const yesBtn = document.getElementById('yes');
+    const result = document.getElementById('result');
+    const confetti = document.getElementById('confetti');
+
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+    function moveNoButton(avoidX = null, avoidY = null) {
+      const a = arena.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+
+      const maxX = a.width - b.width;
+      const maxY = a.height - b.height;
+
+      // pick a spot, but try to keep it away from the pointer if provided
+      let x, y, tries = 0;
+      do {
+        x = Math.random() * maxX;
+        y = Math.random() * maxY;
+        tries++;
+        if (avoidX === null || avoidY === null) break;
+      } while (tries < 25 && Math.hypot((x + b.width/2) - avoidX, (y + b.height/2) - avoidY) < 120);
+
+      noBtn.style.left = x + 'px';
+      noBtn.style.top  = y + 'px';
+      noBtn.style.transform = 'translate(0,0)';
+    }
+
+    // Desktop: dodge when cursor gets close
+    arena.addEventListener('mousemove', (e) => {
+      const a = arena.getBoundingClientRect();
+      const bx = noBtn.offsetLeft + noBtn.offsetWidth / 2;
+      const by = noBtn.offsetTop  + noBtn.offsetHeight / 2;
+
+      const px = e.clientX - a.left;
+      const py = e.clientY - a.top;
+
+      if (Math.hypot(bx - px, by - py) < 90) {
+        moveNoButton(px, py);
+      }
+    });
+
+    // Also dodge on hover / focus for good measure
+    noBtn.addEventListener('mouseenter', () => moveNoButton());
+    noBtn.addEventListener('focus', () => moveNoButton());
+
+    // Mobile: dodge taps
+    noBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const a = arena.getBoundingClientRect();
+      const t = e.touches[0];
+      moveNoButton(t.clientX - a.left, t.clientY - a.top);
+    }, { passive: false });
+
+    function launchConfetti() {
+      confetti.style.display = 'block';
+      confetti.innerHTML = '';
+      const pieces = 120;
+      for (let i = 0; i < pieces; i++) {
+        const d = document.createElement('div');
+        d.className = 'piece';
+        d.style.left = Math.random() * 100 + 'vw';
+        d.style.animationDuration = (1.2 + Math.random() * 1.3) + 's';
+        d.style.transform = `rotate(${Math.random()*360}deg)`;
+        d.style.background = `hsl(${Math.random()*360}, 90%, 65%)`;
+        confetti.appendChild(d);
+      }
+      setTimeout(() => (confetti.style.display = 'none'), 2200);
+    }
+
+    yesBtn.addEventListener('click', () => {
+      result.style.display = 'block';
+      result.textContent = "YAY!! 💞 See you on Valentine’s 😘";
+      launchConfetti();
+      noBtn.style.display = 'none';
+      yesBtn.style.left = '50%';
+      yesBtn.style.transform = 'translate(-50%, -50%)';
+    });
+
+    // Put the NO button somewhere random on load (still inside arena)
+    window.addEventListener('load', () => {
+      // Keep initial positions for YES, randomize NO a little
+      const a = arena.getBoundingClientRect();
+      noBtn.style.left = clamp(a.width * 0.62, 10, a.width - noBtn.offsetWidth - 10) + 'px';
+      noBtn.style.top  = clamp(a.height * 0.52, 10, a.height - noBtn.offsetHeight - 10) + 'px';
+      noBtn.style.transform = 'translate(0,0)';
+    });
+  </script>
+</body>
+</html>
